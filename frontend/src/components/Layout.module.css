@@ -1,0 +1,14 @@
+.layout {
+  min-height: 100vh;
+}
+
+.header {
+  padding: 1rem 2rem;
+  font-weight: 700;
+  background: #1f2937;
+  color: #fff;
+}
+
+.main {
+  padding: 2rem;
+}

@@ -1,0 +1,64 @@
+# Architecture
+
+## High-level view
+
+Watchtower is a monolith: one backend codebase and one frontend codebase, deployed together.
+
+```mermaid
+flowchart LR
+    Browser --> Frontend[React SPA]
+    Frontend -->|HTTP/JSON| API[FastAPI backend]
+    API --> DB[(PostgreSQL)]
+    Scheduler[Scheduler - future] --> Worker[Worker - future]
+    Worker --> DB
+    Worker -->|HTTPX| Targets[Monitored sites and APIs]
+```
+
+## Responsibilities
+
+- **Frontend** (`frontend/`): rendering, routing, client-side state, calling the API. Contains no business rules such as incident logic.
+- **Backend** (`backend/`): validation, business logic, persistence, and (later) running checks.
+
+Frontend layout: `app/` (root component, routing, global CSS), `components/` (shared UI), `features/` (one folder per feature, with its components, styles, and tests), `services/` (API client code), `types/` (shared TypeScript types).
+
+## Backend layering
+
+```
+HTTP request -> API endpoint -> Service -> Repository -> Database
+```
+
+| Layer         | Directory           | Responsibility                                                        |
+| ------------- | ------------------- | --------------------------------------------------------------------- |
+| API           | `app/api/`          | Parse requests, call services, return responses and status codes      |
+| Services      | `app/services/`     | Business rules (for example, when an incident opens)                  |
+| Repositories  | `app/repositories/` | All SQLAlchemy queries; nothing else touches the session              |
+| Models        | `app/models/`       | SQLAlchemy entities that map to tables                                |
+| Schemas       | `app/schemas/`      | Pydantic request/response shapes                                      |
+| Core          | `app/core/`         | Settings, database engine/session, shared infrastructure              |
+
+Dependencies point downward only: an endpoint never queries the database directly, and a repository never contains business rules.
+
+Only the layers needed today exist on disk (`api`, `core`, `schemas`). `models`, `services`, `repositories`, `scheduler`, and `workers` are created when the first feature needs them, so the tree never holds empty placeholders.
+
+## Database interaction
+
+`core/database.py` defines the engine, the declarative `Base`, and a `get_db` dependency that provides one session per request. Endpoints receive a session via FastAPI dependency injection and pass it to services and repositories. Alembic owns schema changes; `migrations/env.py` reads the URL from settings and uses `Base.metadata` for autogeneration.
+
+Models and schemas are kept separate so the database layout can change without breaking the API contract, and so internal columns are never exposed accidentally.
+
+## Future scheduler and workers
+
+- **Scheduler** (`app/scheduler/`): decides which monitors are due and enqueues work.
+- **Worker** (`app/workers/`): performs the HTTPX request, records the check result, and calls the service layer to update incident state.
+
+Both reuse the same services and repositories as the API. The first version will run in the same process (for example an asyncio background task started at app startup) or as a second process using the same image. A database-backed queue is the next step if needed. Redis/Celery are deliberately deferred until measured need.
+
+## Key decisions
+
+- **Monolith**: simplest to build, test, and run locally; boundaries are enforced by layering, so it can be split later.
+- **Layered architecture**: each layer is testable alone and changes for one reason.
+- **Settings from environment** (`pydantic-settings`): same image runs everywhere; no secrets in code.
+- **Synchronous SQLAlchemy for now**: simpler to learn and debug. FastAPI runs sync endpoints in a thread pool. Revisit if the worker needs high concurrency.
+- **Liveness health check without a DB call**: keeps the endpoint cheap and independent. A separate readiness check can be added when needed.
+
+Formal records are in [decisions/](decisions/).
