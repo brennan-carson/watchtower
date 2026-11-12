@@ -1,16 +1,16 @@
 # Data model
 
-Status: draft. No tables exist yet; this describes the entities anticipated for the MVP.
+Status: proposed MVP baseline. These choices are recorded in [ADR 0002](decisions/0002-mvp-data-and-behavior.md). No tables exist yet; write models and migrations only when implementing the first persistence feature.
 
-## Anticipated entities
+## MVP entities
 
-| Entity     | Purpose                         | Key fields (tentative)                                                                |
-| ---------- | ------------------------------- | ------------------------------------------------------------------------------------- |
-| `Monitor`  | A website or API to watch       | id, name, url, method, interval_seconds, timeout_seconds, expected_status, is_active, created_at |
-| `Check`    | One execution of a monitor      | id, monitor_id, checked_at, success, status_code, response_time_ms, error_message     |
-| `Incident` | A period of sustained failure   | id, monitor_id, started_at, resolved_at (nullable), status                            |
+| Entity | Purpose | Proposed fields |
+| --- | --- | --- |
+| `Monitor` | Configuration for one target | `id`, `name`, `url`, `interval_seconds`, `timeout_seconds`, `expected_status_code`, `failure_threshold`, `is_active`, `created_at`, `updated_at` |
+| `Check` | Outcome of one HTTP attempt | `id`, `monitor_id`, `checked_at`, `success`, `status_code` (nullable), `response_time_ms` (nullable), `error_message` (nullable) |
+| `Incident` | A continuous period of detected failure | `id`, `monitor_id`, `started_at`, `resolved_at` (nullable) |
 
-## Relationships
+## Relationships and behavior
 
 ```mermaid
 erDiagram
@@ -18,18 +18,30 @@ erDiagram
     MONITOR ||--o{ INCIDENT : "has many"
 ```
 
-- A monitor has many checks and many incidents; each check and incident belongs to exactly one monitor.
-- Incident-to-check linkage (which checks triggered or resolved it) is undecided.
+- IDs are auto-incrementing integers for straightforward local development. There is no `User` entity in the single-user MVP.
+- All timestamps are timezone-aware and stored in UTC (`timestamptz` in PostgreSQL).
+- A `Check` and `Incident` belong to one monitor. Deleting a monitor hard-deletes its checks and incidents via foreign-key cascade; soft deletion is unnecessary before there are users or audit requirements.
+- An incident is open exactly when `resolved_at IS NULL`; do not store a second status field that could disagree.
+- Allow at most one open incident per monitor. The service enforces this first; consider a PostgreSQL partial unique index as a database-level safeguard when implementing incidents.
+- A check does not need a direct incident foreign key initially. The monitor and timestamps are enough to render an incident timeline; add a link only if a concrete query requires it.
+- The monitor's current status is derived from its active flag, latest check, and open incident, rather than duplicated in another column.
+- Add an index on `Check(monitor_id, checked_at)` for monitor history. Add other indexes in response to real queries.
 
-## Open questions
+## Initial behavior defaults
 
-1. Single-user or multi-user? This determines whether a `User` table and `owner_id` are needed now.
-2. How long is check history kept? Raw checks grow fast (a 1-minute interval is about 525,000 rows per monitor per year). Options: retention deletion or rollups.
-3. Is incident status derived (`resolved_at IS NULL`) or stored?
-4. How many consecutive failures open an incident, and is it global or per monitor?
-5. Which request options does a monitor need: headers, body, auth, redirects, TLS verification?
-6. How is "expected" defined: single status code, a range, or body content match?
-7. Are timestamps always stored in UTC (`timestamptz`)? Recommended: yes.
-8. Primary key type: integer vs UUID?
-9. Should deleting a monitor cascade to its checks and incidents, or soft-delete?
-10. Which indexes support the dashboard queries (likely `(monitor_id, checked_at)`)?
+- HTTP `GET` only; no request body, custom headers, or authentication in the first version. Add methods/options when a real use case requires them.
+- Accept only `http` and `https` URLs. The local-first version may monitor local/private hosts for developer convenience. Do not expose it to untrusted users or the public internet; before that, implement robust SSRF protections including redirect-target validation.
+- Follow redirects, with a bounded redirect count. Measure total elapsed time including redirects.
+- Require the exact expected status code; default `200`.
+- Default interval: 300 seconds. Allowed interval: 60 to 86,400 seconds. This keeps local load modest while permitting a useful demo.
+- Default request timeout: 10 seconds. Allowed timeout: 1 to 30 seconds; enforce it in HTTPX so a slow target cannot tie up a worker indefinitely.
+- Open an incident after 2 consecutive failed checks for that monitor. Make the threshold configurable per monitor (1–10); the second consecutive success is not required for recovery—the first success resolves the incident.
+- Keep raw check history for the MVP. Add retention and rollups before running many monitors or very short intervals; the 60-second minimum is not a promise of unlimited scale.
+
+## Questions intentionally deferred
+
+- Authentication, multiple users, and ownership boundaries.
+- Retention duration, rollup tables, and archival strategy.
+- Custom headers, request bodies, credentials, matching response content, and arbitrary status ranges.
+- Whether incident-triggering and recovery checks should be explicitly linked to an incident.
+- UUID identifiers, soft deletion, and additional indexes. Revisit if deployment or access patterns justify the extra complexity.

@@ -7,3 +7,4 @@ Template: copy [0000-template.md](0000-template.md).
 | ADR                                  | Title                    | Status   |
 | ------------------------------------ | ------------------------ | -------- |
 | [0001](0001-technology-stack.md)     | Technology stack         | Accepted |
+| [0002](0002-mvp-data-and-behavior.md) | MVP data model and monitor behavior | Accepted |

@@ -6,17 +6,18 @@ Watchtower lets a user register websites and APIs ("monitors"), periodically che
 
 ## Core MVP features
 
-1. Register, edit, pause, and delete monitors (URL, method, interval, expected status).
+1. Register, edit, pause, and delete monitors (name, URL, interval, timeout, expected status, failure threshold; GET only initially).
 2. Scheduled HTTP checks recording status, response time, and errors.
 3. Outage detection and incident lifecycle (opened, resolved).
 4. Dashboard: current status, recent checks, uptime percentage, response-time history.
 
 ## Functional requirements
 
-- FR1: A user can create a monitor with a name, URL, HTTP method, check interval, timeout, and expected status code.
+- FR1: A user can create a monitor with a name, HTTP(S) URL, check interval, timeout, expected status code, and consecutive-failure threshold.
+- FR1a: The first version supports HTTP GET only, exact status-code matching, and no custom headers, body, or credentials.
 - FR2: The system runs each active monitor at its configured interval.
 - FR3: Each check stores timestamp, success/failure, status code, response time, and error message.
-- FR4: An incident opens after a configurable number of consecutive failures and resolves on the next success.
+- FR4: An incident opens after the monitor's configured consecutive-failure threshold and resolves on the first successful check.
 - FR5: The API exposes monitors, check results, and incidents for the dashboard.
 - FR6: The dashboard shows current status, uptime over a selectable window, and response-time history.
 
@@ -30,13 +31,13 @@ Watchtower lets a user register websites and APIs ("monitors"), periodically che
 
 ## Initial scope boundaries
 
-In scope for MVP: single-user, HTTP/HTTPS checks, in-process scheduler and worker, PostgreSQL storage.
+In scope for MVP: single-user, HTTP/HTTPS GET checks, configurable expected status and failure threshold, in-process scheduler and worker, PostgreSQL storage. Initial defaults and bounds are in [data-model.md](data-model.md).
 
 Out of scope (for now): authentication and multi-tenancy, notifications (email/Slack), TCP/ICMP/DNS checks, distributed workers, message brokers, public status pages, production deployment.
 
 ## High-level acceptance criteria
 
 - A monitor registered through the API is checked automatically at its interval.
-- Stopping a target produces an incident; restoring it resolves the incident.
+- A target that fails the configured number of consecutive checks produces one incident; its first successful check resolves it.
 - The dashboard displays accurate status and history for each monitor.
 - A fresh clone runs end to end following the README, and CI passes.
