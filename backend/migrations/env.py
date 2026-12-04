@@ -5,9 +5,7 @@ from sqlalchemy import create_engine
 
 from app.core.config import get_settings
 from app.core.database import Base
-
-# Import each model module here so its table registers on Base.metadata, e.g.:
-# from app.models import monitor  # noqa: F401
+from app.models import monitor  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
