@@ -38,13 +38,15 @@ HTTP request -> API endpoint -> Service -> Repository -> Database
 
 Dependencies point downward only: an endpoint never queries the database directly, and a repository never contains business rules.
 
-Only the layers needed today exist on disk (`api`, `core`, `schemas`). `models`, `services`, `repositories`, `scheduler`, and `workers` are created when the first feature needs them, so the tree never holds empty placeholders.
+The monitor create/list feature uses `api`, `core`, `models`, `schemas`, `services`, and `repositories`. The scheduler and workers will be created when needed, so the tree never holds empty placeholders.
 
 ## Database interaction
 
 `core/database.py` defines the engine, the declarative `Base`, and a `get_db` dependency that provides one session per request. Endpoints receive a session via FastAPI dependency injection and pass it to services and repositories. Alembic owns schema changes; `migrations/env.py` reads the URL from settings and uses `Base.metadata` for autogeneration.
 
 Models and schemas are kept separate so the database layout can change without breaking the API contract, and so internal columns are never exposed accidentally.
+
+For monitor creation, the API validates the request with `MonitorCreate`, the service constructs a `Monitor`, and the repository saves it and commits the transaction. Listing uses the same service and repository; results are returned in ID order. The service is intentionally thin until additional business rules are needed.
 
 ## Future scheduler and workers
 

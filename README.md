@@ -77,7 +77,13 @@ The same checks run in CI ([.github/workflows/ci.yml](.github/workflows/ci.yml))
 - [Data model](docs/data-model.md)
 - [Operations](docs/operations.md)
 - [Architecture decision records](docs/decisions/)
+- [Repository map](docs/repository-map.md)
+- [Agent guidance](AGENTS.md)
 
 ## Current development status
 
-Foundation only. Working: backend health endpoint, frontend page that calls it, PostgreSQL via Compose, Alembic wired up (no migrations yet), linting, tests, and CI. No monitoring functionality exists yet.
+**Last reviewed: 2026-12-03.** The foundation includes a backend health endpoint, a frontend page that calls it, PostgreSQL via Compose, automated checks, and a CI workflow. The Compose stack and health page have been verified locally. The first monitor model and Alembic migration are implemented and tested with SQLite; the migration was also applied and checked against local PostgreSQL. MVP decisions are recorded in [ADR 0002](docs/decisions/0002-mvp-data-and-behavior.md).
+
+Monitor creation and listing are available through `POST /api/v1/monitors` and `GET /api/v1/monitors`. Other monitor management, the monitor UI, scheduled checks, and incident handling have not been implemented yet.
+
+**Next intended slice:** connect a small frontend monitor list and creation form to these endpoints, with tests. Build and explain it in manageable stages.

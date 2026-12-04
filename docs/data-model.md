@@ -1,6 +1,6 @@
 # Data model
 
-Status: proposed MVP baseline. These choices are recorded in [ADR 0002](decisions/0002-mvp-data-and-behavior.md). No tables exist yet; write models and migrations only when implementing the first persistence feature.
+Status: MVP baseline recorded in [ADR 0002](decisions/0002-mvp-data-and-behavior.md). The `Monitor` model and its first migration are implemented; `Check` and `Incident` remain planned. Apply migrations to create tables in a database.
 
 ## MVP entities
 
@@ -20,6 +20,7 @@ erDiagram
 
 - IDs are auto-incrementing integers for straightforward local development. There is no `User` entity in the single-user MVP.
 - All timestamps are timezone-aware and stored in UTC (`timestamptz` in PostgreSQL).
+- The model sets `updated_at` on SQLAlchemy-generated updates; direct SQL updates must set it explicitly.
 - A `Check` and `Incident` belong to one monitor. Deleting a monitor hard-deletes its checks and incidents via foreign-key cascade; soft deletion is unnecessary before there are users or audit requirements.
 - An incident is open exactly when `resolved_at IS NULL`; do not store a second status field that could disagree.
 - Allow at most one open incident per monitor. The service enforces this first; consider a PostgreSQL partial unique index as a database-level safeguard when implementing incidents.

@@ -17,7 +17,7 @@ flowchart LR
     User -->|1. loads page| FE
     FE -.->|2. JS runs in the browser| User
     User -->|3. fetch /api/v1/health| BE
-    BE -->|"4. SQL (later features)"| DB
+    BE -->|"4. monitor create/list SQL"| DB
     ENV[".env<br/>(git-ignored)"] -.configures.-> FE
     ENV -.configures.-> BE
     ENV -.configures.-> DB
@@ -34,14 +34,16 @@ flowchart TD
     Router --> Endpoint["api/health.py<br/>endpoint function: HTTP in, HTTP out"]
     Endpoint -->|"Depends(get_settings)"| Config["core/config.py<br/>Settings read from env vars"]
     Endpoint --> Schema["schemas/health.py<br/>Pydantic HealthResponse: shape of the JSON"]
-    Endpoint -.->|future| Service["services/<br/>business rules"]
-    Service -.-> Repo["repositories/<br/>SQLAlchemy queries"]
-    Repo -.-> Models["models/<br/>table definitions"]
-    Repo -.->|Session from get_db| DBmod["core/database.py<br/>engine, Base, session"]
-    DBmod -.-> PG[(PostgreSQL)]
+    Router --> MonitorAPI["api/monitors.py<br/>create/list endpoints"]
+    MonitorAPI --> MonitorSchema["schemas/monitor.py<br/>validate requests and responses"]
+    MonitorAPI --> Service["services/monitor.py<br/>coordinates monitor operations"]
+    Service --> Repo["repositories/monitor.py<br/>SQLAlchemy queries and commit"]
+    Repo --> Models["models/monitor.py<br/>table definition"]
+    Repo -->|Session from get_db| DBmod["core/database.py<br/>engine, Base, session"]
+    DBmod --> PG[(PostgreSQL)]
 ```
 
-Solid lines exist today. Dotted lines are the layers that appear with the first real feature.
+The health endpoint is a liveness check and does not access the database. The monitor endpoints follow the layered database path.
 
 ## 3. Frontend structure
 
@@ -92,15 +94,23 @@ flowchart LR
 | `alembic.ini` | Alembic settings (logging, migration folder) | Required by Alembic; the DB URL is deliberately not here |
 | `migrations/env.py` | Connects Alembic to our settings and `Base.metadata` | Lets Alembic compare models to the database and generate migrations |
 | `migrations/script.py.mako` | Template for new migration files | Gives migrations consistent, typed structure |
+| `migrations/versions/0001_create_monitors.py` | Creates or removes the monitors table | Version-controlled, repeatable database schema changes |
 | `app/main.py` | Builds the FastAPI app, adds CORS, includes routes | The entry point uvicorn loads (`app.main:app`) |
 | `app/api/router.py` | Aggregates endpoint modules under `/api/v1` | One place for versioning and route registration |
 | `app/api/health.py` | The health endpoint | Smallest working example of an endpoint |
+| `app/api/monitors.py` | Create/list endpoints | Handles HTTP and delegates monitor operations |
 | `app/schemas/health.py` | Pydantic response model | Defines and validates the JSON contract, separate from DB models |
+| `app/schemas/monitor.py` | Monitor request and response schemas | Validates input and defines the public response |
+| `app/models/monitor.py` | SQLAlchemy `Monitor` table mapping | Defines monitor persistence separately from API schemas |
+| `app/services/monitor.py` | Monitor application operations | Coordinates creation and listing independently of HTTP |
+| `app/repositories/monitor.py` | Monitor database operations | Keeps persistence and SQL queries out of the endpoint |
 | `app/core/config.py` | `Settings` loaded from environment | Keeps configuration out of code |
 | `app/core/database.py` | Engine, `Base`, `get_db` session dependency | Single place that knows how to reach the database |
 | `app/__init__.py` and sub-package `__init__.py` files | Mark folders as Python packages (empty) | Reliable imports and tooling support |
 | `tests/conftest.py` | Sets a dummy `DATABASE_URL` before the app imports | Settings require it; the health test never connects |
 | `tests/test_health.py` | Tests the health endpoint | Proves the app starts and responds |
+| `tests/test_monitor_migration.py` | Tests migration, defaults, constraints, and ORM persistence with SQLite | Checks schema behavior without requiring a running database service; PostgreSQL compatibility should also be checked separately |
+| `tests/test_monitors_api.py` | Tests monitor API validation and persistence with SQLite | Exercises the full API path without requiring a database service |
 
 ### Frontend (`frontend/`)
 
