@@ -25,14 +25,15 @@ Rationale for each choice: [docs/decisions/0001-technology-stack.md](docs/decisi
 
 ```bash
 cp .env.example .env     # then edit the password
-docker compose up --build
+docker compose up --build -d
+docker compose exec backend alembic upgrade head
 ```
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:8000/api/v1/health
 - Interactive API docs: http://localhost:8000/docs
 
-Stop with `docker compose down` (add `-v` to also delete the database volume).
+The migration command creates or updates the database tables; rerun it after pulling a change that adds a migration. Stop with `docker compose down` (add `-v` to also delete the database volume).
 
 ### Running without Docker for the app (optional)
 
@@ -82,8 +83,8 @@ The same checks run in CI ([.github/workflows/ci.yml](.github/workflows/ci.yml))
 
 ## Current development status
 
-**Last reviewed: 2026-12-03.** The foundation includes a backend health endpoint, a frontend page that calls it, PostgreSQL via Compose, automated checks, and a CI workflow. The Compose stack and health page have been verified locally. The first monitor model and Alembic migration are implemented and tested with SQLite; the migration was also applied and checked against local PostgreSQL. MVP decisions are recorded in [ADR 0002](docs/decisions/0002-mvp-data-and-behavior.md).
+**Last reviewed: 2026-12-08.** The app has a backend health endpoint, monitor create/list APIs, a frontend monitor dashboard, PostgreSQL via Compose, automated checks, and a CI workflow. Monitor and check models/migrations are tested with SQLite and PostgreSQL. MVP decisions are recorded in [ADR 0002](docs/decisions/0002-mvp-data-and-behavior.md).
 
-Monitor creation and listing are available through `POST /api/v1/monitors` and `GET /api/v1/monitors`. Other monitor management, the monitor UI, scheduled checks, and incident handling have not been implemented yet.
+Monitor creation and listing are available through `POST /api/v1/monitors` and `GET /api/v1/monitors`. A manual check is available via `POST /api/v1/monitors/{id}/checks`; the UI has a “Check now” action and displays its latest result. Recurring checks, check-history retrieval, monitor edit/delete, and incident handling have not been implemented yet.
 
-**Next intended slice:** connect a small frontend monitor list and creation form to these endpoints, with tests. Build and explain it in manageable stages.
+**Next intended slice:** expose persisted check history and use consecutive results to create/resolve incidents, with tests. Add recurring scheduling only after the manual check and incident lifecycle are reliable. The Compose ports bind to localhost; this trusted local MVP must not be exposed publicly because checks can target local/private addresses.

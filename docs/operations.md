@@ -25,6 +25,10 @@ Configuration is read from environment variables. Docker Compose loads `.env` fr
 
 Anything prefixed `VITE_` is visible to browsers. Never put secrets in it.
 
+Compose publishes PostgreSQL, backend, and frontend ports on `127.0.0.1` only. The app deliberately allows checks of local/private targets for trusted local development; do not expose these services to the public internet or untrusted users.
+
+After the containers start, apply pending migrations from the repository root with `docker compose exec backend alembic upgrade head`. This is a deliberate operator step so schema changes remain visible and reviewable rather than being silently applied at application startup.
+
 ## Starting and stopping
 
 ```bash
