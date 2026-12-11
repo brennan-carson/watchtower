@@ -34,7 +34,7 @@ def test_migration_creates_monitors_with_defaults_and_matches_model(
     migrated_db: tuple[Config, Engine],
 ) -> None:
     config, engine = migrated_db
-    assert "monitors" in inspect(engine).get_table_names()
+    assert {"monitors", "checks"}.issubset(inspect(engine).get_table_names())
     with engine.begin() as connection:
         connection.execute(
             text("INSERT INTO monitors (name, url) VALUES (:name, :url)"),

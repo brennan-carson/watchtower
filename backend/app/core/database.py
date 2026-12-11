@@ -11,7 +11,11 @@ class Base(DeclarativeBase):
 
 
 # pool_pre_ping discards dead connections (e.g. after a database restart).
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+engine = create_engine(
+    get_settings().database_url,
+    pool_pre_ping=True,
+    connect_args={"connect_timeout": 5},
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 

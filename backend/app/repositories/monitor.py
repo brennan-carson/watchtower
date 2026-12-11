@@ -16,3 +16,6 @@ class MonitorRepository:
 
     def list_all(self) -> list[Monitor]:
         return list(self.session.scalars(select(Monitor).order_by(Monitor.id)).all())
+
+    def get_by_id(self, monitor_id: int) -> Monitor | None:
+        return self.session.get(Monitor, monitor_id)

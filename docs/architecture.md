@@ -9,6 +9,7 @@ flowchart LR
     Browser --> Frontend[React SPA]
     Frontend -->|HTTP/JSON| API[FastAPI backend]
     API --> DB[(PostgreSQL)]
+    API -->|manual HTTP GET| Targets[Monitored sites and APIs]
     Scheduler[Scheduler - future] --> Worker[Worker - future]
     Worker --> DB
     Worker -->|HTTPX| Targets[Monitored sites and APIs]
@@ -16,8 +17,8 @@ flowchart LR
 
 ## Responsibilities
 
-- **Frontend** (`frontend/`): rendering, routing, client-side state, calling the API. Contains no business rules such as incident logic.
-- **Backend** (`backend/`): validation, business logic, persistence, and (later) running checks.
+- **Frontend** (`frontend/`): rendering, routing, client-side state, calling the API. The monitor form/list manages configuration and lets the user trigger one manual check. It contains no business rules such as incident logic.
+- **Backend** (`backend/`): validation, business logic, persistence, and on-demand HTTP checks. Recurring checks are not scheduled yet.
 
 Frontend layout: `app/` (root component, routing, global CSS), `components/` (shared UI), `features/` (one folder per feature, with its components, styles, and tests), `services/` (API client code), `types/` (shared TypeScript types).
 
@@ -47,6 +48,8 @@ The monitor create/list feature uses `api`, `core`, `models`, `schemas`, `servic
 Models and schemas are kept separate so the database layout can change without breaking the API contract, and so internal columns are never exposed accidentally.
 
 For monitor creation, the API validates the request with `MonitorCreate`, the service constructs a `Monitor`, and the repository saves it and commits the transaction. Listing uses the same service and repository; results are returned in ID order. The service is intentionally thin until additional business rules are needed.
+
+An on-demand check loads its monitor, performs a bounded HTTP GET through HTTPX, and persists the outcome (`Check`) regardless of whether the target returns the expected status or a network failure occurs. Redirects are followed manually with a five-hop limit; only HTTP(S) destinations without embedded credentials are accepted. Response bodies are not downloaded. The Compose-published ports bind to loopback because this MVP deliberately permits trusted local/private targets and is not designed for public exposure.
 
 ## Future scheduler and workers
 

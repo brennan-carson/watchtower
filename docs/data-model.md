@@ -1,6 +1,6 @@
 # Data model
 
-Status: MVP baseline recorded in [ADR 0002](decisions/0002-mvp-data-and-behavior.md). The `Monitor` model and its first migration are implemented; `Check` and `Incident` remain planned. Apply migrations to create tables in a database.
+Status: MVP baseline recorded in [ADR 0002](decisions/0002-mvp-data-and-behavior.md). `Monitor` and `Check` models and migrations are implemented. `Incident` remains planned. Apply migrations to create tables in a database.
 
 ## MVP entities
 
@@ -9,6 +9,8 @@ Status: MVP baseline recorded in [ADR 0002](decisions/0002-mvp-data-and-behavior
 | `Monitor` | Configuration for one target | `id`, `name`, `url`, `interval_seconds`, `timeout_seconds`, `expected_status_code`, `failure_threshold`, `is_active`, `created_at`, `updated_at` |
 | `Check` | Outcome of one HTTP attempt | `id`, `monitor_id`, `checked_at`, `success`, `status_code` (nullable), `response_time_ms` (nullable), `error_message` (nullable) |
 | `Incident` | A continuous period of detected failure | `id`, `monitor_id`, `started_at`, `resolved_at` (nullable) |
+
+A check can be triggered on demand with `POST /api/v1/monitors/{monitor_id}/checks`. It stores one result; there is no recurring scheduler yet.
 
 ## Relationships and behavior
 

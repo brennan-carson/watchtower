@@ -1,0 +1,385 @@
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.intro,
+.panelHeading,
+.monitorCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.intro {
+  gap: 2rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.45rem;
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.intro h1 {
+  margin: 0;
+  color: #172554;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  letter-spacing: -0.045em;
+}
+
+.subtitle {
+  margin: 0.55rem 0 0;
+  color: #64748b;
+}
+
+.connection {
+  min-width: 170px;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.connectionLabel {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.connection p {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(1.15rem, 3vw, 1.75rem);
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgb(15 23 42 / 4%);
+}
+
+.panelHeading {
+  margin-bottom: 1.5rem;
+}
+
+.panelHeading h2 {
+  margin: 0;
+  color: #172554;
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
+}
+
+.count {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.message,
+.emptyState {
+  color: #64748b;
+  text-align: center;
+}
+
+.message {
+  padding: 2rem 0;
+}
+
+.emptyState {
+  padding: 2rem 1rem;
+}
+
+.emptyIcon {
+  display: inline-grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 1.6rem;
+}
+
+.emptyState h3 {
+  margin: 1rem 0 0.35rem;
+  color: #1e293b;
+}
+
+.emptyState p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.monitorList {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monitorCard {
+  justify-content: flex-start;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+}
+
+.monitorDot {
+  width: 0.65rem;
+  height: 0.65rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.monitorDetails {
+  min-width: 0;
+  flex: 1;
+}
+
+.monitorDetails h3 {
+  overflow: hidden;
+  margin: 0 0 0.25rem;
+  color: #1e293b;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitorDetails a {
+  display: block;
+  overflow: hidden;
+  color: #2563eb;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitorDetails p {
+  margin: 0.4rem 0 0;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.monitorDetails .checkSuccess {
+  color: #047857;
+}
+
+.monitorDetails .checkFailure {
+  color: #b91c1c;
+}
+
+.cardActions {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 0.5rem;
+}
+
+.checkButton {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.checkButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.activeBadge,
+.pausedBadge {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.activeBadge {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.pausedBadge {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.note,
+.formNote {
+  color: #64748b;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 1.25rem 0 0;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 450;
+}
+
+.field input:focus {
+  border-color: #2563eb;
+  outline: 3px solid rgb(37 99 235 / 14%);
+}
+
+.field input::placeholder {
+  color: #94a3b8;
+}
+
+.field small {
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 450;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.checkboxField {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #334155;
+  font-size: 0.82rem;
+}
+
+.checkboxField input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #2563eb;
+}
+
+.submitButton,
+.secondaryButton {
+  min-height: 2.75rem;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.submitButton {
+  background: #1d4ed8;
+  color: #fff;
+  transition:
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.submitButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #1e40af;
+}
+
+.submitButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.secondaryButton {
+  min-height: 2.25rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.errorBlock {
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+.formError {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.82rem;
+}
+
+.formNote {
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .connection {
+    width: 100%;
+  }
+
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+
+  .monitorCard {
+    align-items: flex-start;
+  }
+}
