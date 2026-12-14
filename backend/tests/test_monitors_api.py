@@ -210,3 +210,95 @@ def test_run_check_returns_404_for_missing_monitor(client: TestClient) -> None:
     response = client.post("/api/v1/monitors/999/checks")
 
     assert response.status_code == 404
+
+
+def test_get_check_history_returns_empty_list_for_new_monitor(client: TestClient) -> None:
+    monitor_id = create_monitor(client, "https://ok.test/health")
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_get_check_history_returns_checks_in_descending_order(client: TestClient) -> None:
+    monitor_id = create_monitor(client, "https://ok.test/health")
+
+    client.post(f"/api/v1/monitors/{monitor_id}/checks")
+    client.post(f"/api/v1/monitors/{monitor_id}/checks")
+    client.post(f"/api/v1/monitors/{monitor_id}/checks")
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks")
+
+    assert response.status_code == 200
+    checks = response.json()
+    assert len(checks) == 3
+    for i in range(len(checks) - 1):
+        assert checks[i]["checked_at"] >= checks[i + 1]["checked_at"]
+
+
+def test_get_check_history_respects_limit_and_offset(client: TestClient) -> None:
+    monitor_id = create_monitor(client, "https://ok.test/health")
+
+    for _ in range(5):
+        client.post(f"/api/v1/monitors/{monitor_id}/checks")
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks?limit=2&offset=0")
+    checks_page1 = response.json()
+    assert len(checks_page1) == 2
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks?limit=2&offset=2")
+    checks_page2 = response.json()
+    assert len(checks_page2) == 2
+
+    assert checks_page1[0]["id"] != checks_page2[0]["id"]
+
+
+def test_get_check_history_returns_404_for_missing_monitor(client: TestClient) -> None:
+    response = client.get("/api/v1/monitors/999/checks")
+
+    assert response.status_code == 404
+
+
+def test_get_check_history_respects_hours_filter(client: TestClient) -> None:
+    monitor_id = create_monitor(client, "https://ok.test/health")
+
+    client.post(f"/api/v1/monitors/{monitor_id}/checks")
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks?hours=1")
+    assert len(response.json()) == 1
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks?hours=0")
+    assert response.status_code == 422
+
+
+def test_get_check_history_default_limit_is_100(client: TestClient) -> None:
+    monitor_id = create_monitor(client, "https://ok.test/health")
+
+    for _ in range(5):
+        client.post(f"/api/v1/monitors/{monitor_id}/checks")
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 5
+
+
+@pytest.mark.parametrize(
+    ("params", "expected_status"),
+    [
+        ("limit=0", 422),
+        ("limit=1001", 422),
+        ("offset=-1", 422),
+        ("hours=0", 422),
+        ("hours=8761", 422),
+    ],
+)
+def test_get_check_history_validates_query_parameters(
+    client: TestClient, params: str, expected_status: int
+) -> None:
+    monitor_id = create_monitor(client, "https://ok.test/health")
+
+    response = client.get(f"/api/v1/monitors/{monitor_id}/checks?{params}")
+
+    assert response.status_code == expected_status

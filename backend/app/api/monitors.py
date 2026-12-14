@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -48,3 +48,30 @@ def run_check(
     except MonitorNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     return CheckRead.model_validate(check)
+
+
+@router.get("/{monitor_id}/checks", response_model=list[CheckRead])
+def get_check_history(
+    monitor_id: int,
+    service: Annotated[CheckService, Depends(get_check_service)],
+    limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    hours: Annotated[int | None, Query(ge=1, le=8760)] = None,
+) -> list[CheckRead]:
+    """Retrieve check history for a monitor with optional time-window filtering.
+
+    Query parameters:
+    - limit: Maximum checks to return (1-1000, default 100)
+    - offset: Number of checks to skip for pagination (default 0)
+    - hours: If set, return only checks from the last N hours (1-8760)
+    """
+    try:
+        checks = service.get_history(
+            monitor_id=monitor_id,
+            limit=limit,
+            offset=offset,
+            hours=hours,
+        )
+    except MonitorNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    return [CheckRead.model_validate(check) for check in checks]

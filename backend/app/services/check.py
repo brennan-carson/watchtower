@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from datetime import datetime
 from time import perf_counter_ns
 
 import httpx
@@ -74,6 +76,44 @@ class CheckService:
                 response_time_ms=response_time_ms,
                 error_message=error_message,
             )
+        )
+
+    def get_history(
+        self,
+        monitor_id: int,
+        limit: int = 100,
+        offset: int = 0,
+        hours: int | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
+    ) -> Sequence[Check]:
+        """Retrieve check history for a monitor.
+
+        Args:
+            monitor_id: ID of the monitor
+            limit: Maximum number of checks to return (default 100)
+            offset: Number of checks to skip for pagination
+            hours: If set, return only checks from the last N hours
+            start_date: If set, return only checks from this date onward
+            end_date: If set, return only checks before this date
+
+        Returns:
+            Sequence of Check objects, ordered by checked_at DESC
+
+        Raises:
+            MonitorNotFoundError: if monitor does not exist
+        """
+        monitor = self.monitor_repository.get_by_id(monitor_id)
+        if monitor is None:
+            raise MonitorNotFoundError(f"Monitor {monitor_id} does not exist")
+
+        return self.check_repository.get_by_monitor(
+            monitor_id=monitor_id,
+            limit=limit,
+            offset=offset,
+            hours=hours,
+            start_date=start_date,
+            end_date=end_date,
         )
 
     @staticmethod
