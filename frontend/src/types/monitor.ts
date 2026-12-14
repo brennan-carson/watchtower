@@ -23,3 +23,9 @@ export interface CheckResult {
   response_time_ms: number | null;
   error_message: string | null;
 }
+
+export interface CheckHistoryParams {
+  limit?: number;
+  offset?: number;
+  hours?: number;
+}
