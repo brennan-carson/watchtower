@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+import { CheckHistory } from "./CheckHistory";
 import { HealthStatus } from "../health/HealthStatus";
 import { createMonitor, fetchMonitors, runMonitorCheck } from "../../services/monitors";
 import type { CheckResult, Monitor, MonitorCreate } from "../../types/monitor";
@@ -20,6 +21,7 @@ export function MonitorDashboard() {
   const [checkResults, setCheckResults] = useState<Record<number, CheckResult>>({});
   const [checkErrors, setCheckErrors] = useState<Record<number, string>>({});
   const [checkingIds, setCheckingIds] = useState<Set<number>>(() => new Set());
+  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Set<number>>(() => new Set());
   const [form, setForm] = useState<MonitorCreate>(initialForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -83,6 +85,18 @@ export function MonitorDashboard() {
         return next;
       });
     }
+  }
+
+  function toggleHistory(monitorId: number) {
+    setExpandedHistoryIds((current) => {
+      const next = new Set(current);
+      if (next.has(monitorId)) {
+        next.delete(monitorId);
+      } else {
+        next.add(monitorId);
+      }
+      return next;
+    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -152,6 +166,7 @@ export function MonitorDashboard() {
             <ul className={styles.monitorList}>
               {monitors.map((monitor) => {
                 const checkResult = checkResults[monitor.id];
+                const isHistoryExpanded = expandedHistoryIds.has(monitor.id);
                 return (
                   <li className={styles.monitorCard} key={monitor.id}>
                     <span className={styles.monitorDot} aria-hidden="true" />
@@ -179,6 +194,11 @@ export function MonitorDashboard() {
                           {checkErrors[monitor.id]}
                         </p>
                       )}
+                      {isHistoryExpanded && (
+                        <div style={{ marginTop: "12px" }}>
+                          <CheckHistory monitorId={monitor.id} hours={24} />
+                        </div>
+                      )}
                     </div>
                     <div className={styles.cardActions}>
                       <span className={monitor.is_active ? styles.activeBadge : styles.pausedBadge}>
@@ -192,6 +212,14 @@ export function MonitorDashboard() {
                       >
                         {checkingIds.has(monitor.id) ? "Checking…" : "Check now"}
                       </button>
+                      <button
+                        className={styles.historyButton}
+                        onClick={() => toggleHistory(monitor.id)}
+                        type="button"
+                        aria-expanded={isHistoryExpanded}
+                      >
+                        {isHistoryExpanded ? "Hide history" : "View history"}
+                      </button>
                     </div>
                   </li>
                 );
@@ -199,8 +227,8 @@ export function MonitorDashboard() {
             </ul>
           )}
           <p className={styles.note}>
-            Checks run only when requested. Results are saved, but history is not loaded after a
-            refresh yet; recurring checks are not scheduled.
+            Checks run only when requested. Results are saved. View check history for each monitor
+            to see uptime and performance trends. Recurring checks are not scheduled yet.
           </p>
         </section>
 
