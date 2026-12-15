@@ -34,20 +34,20 @@ flowchart TD
     Router --> Endpoint["api/health.py<br/>endpoint function: HTTP in, HTTP out"]
     Endpoint -->|"Depends(get_settings)"| Config["core/config.py<br/>Settings read from env vars"]
     Endpoint --> Schema["schemas/health.py<br/>Pydantic HealthResponse: shape of the health JSON"]
-    Router --> MonitorAPI["api/monitors.py<br/>POST and GET /monitors"]
+    Router --> MonitorAPI["api/monitors.py<br/>POST/GET /monitors<br/>POST/GET /monitors/{id}/checks"]
     MonitorAPI --> MonitorSchema["schemas/monitor.py<br/>validate requests and responses"]
     MonitorAPI --> Service["services/monitor.py<br/>coordinates monitor operations"]
     Service --> Repo["repositories/monitor.py<br/>SQLAlchemy queries and commit"]
     Repo --> Models["models/monitor.py + check.py<br/>table definitions"]
     Repo -->|Session from get_db| DBmod["core/database.py<br/>engine, Base, session"]
     DBmod --> PG[(PostgreSQL)]
-    MonitorAPI --> CheckService["services/check.py<br/>one bounded HTTP GET"]
+    MonitorAPI --> CheckService["services/check.py<br/>run() for on-demand check<br/>get_history() for retrieval"]
     CheckService -->|HTTPX| Target[Monitored target]
-    CheckService --> CheckRepo["repositories/check.py<br/>save outcome"]
+    CheckService --> CheckRepo["repositories/check.py<br/>create() saves check<br/>get_by_monitor() fetches history"]
     CheckRepo --> Models
 ```
 
-The health endpoint is a liveness check and does not access the database. Monitor create/list and on-demand check endpoints follow the layered path; check execution also makes a bounded outbound HTTP request.
+The health endpoint is a liveness check and does not access the database. Monitor create/list and on-demand check endpoints follow the layered path; check execution also makes a bounded outbound HTTP request. Check history retrieval queries the check repository with optional time-window and pagination filters.
 
 ## 3. Frontend structure
 
@@ -56,10 +56,12 @@ flowchart TD
     HTML["index.html<br/>page shell with #root"] --> Main["src/main.tsx<br/>mounts React into #root"]
     Main --> App["app/App.tsx<br/>router: URL to page"]
     App --> Layout["components/Layout.tsx<br/>shared header and page frame"]
-    Layout --> Feature["features/monitors/MonitorDashboard.tsx<br/>monitor form and list"]
-    Feature --> Svc["services/monitors.ts<br/>createMonitor(), fetchMonitors(), runMonitorCheck()"]
+    Layout --> Feature["features/monitors/MonitorDashboard.tsx<br/>monitor form, list, and check controls"]
+    Feature --> CheckHistory["features/monitors/CheckHistory.tsx<br/>display check history with uptime %"]
+    CheckHistory --> HistoryServices["services/monitors.ts<br/>fetchCheckHistory()"]
+    Feature --> Svc["services/monitors.ts<br/>createMonitor(), fetchMonitors()<br/>runMonitorCheck(), fetchCheckHistory()"]
     Svc --> Api["services/api.ts<br/>GET/POST wrapper and base URL"]
-    Feature --> Types["types/monitor.ts<br/>Monitor API types"]
+    Feature --> Types["types/monitor.ts<br/>Monitor, Check, CheckHistoryParams types"]
     Feature --> Health["features/health/HealthStatus.tsx<br/>API connectivity status"]
     Api -->|HTTP| Backend[(FastAPI)]
 ```
