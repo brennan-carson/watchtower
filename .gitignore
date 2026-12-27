@@ -25,3 +25,7 @@ playwright-report/
 .idea/
 .DS_Store
 Thumbs.db
+
+# AI Agent Tracking (Local Only)
+.PROJECT_ROADMAP.md
+.PROJECT_TRACKER.md
