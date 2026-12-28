@@ -1,27 +1,6 @@
 """End-to-end tests for incident detection and lifecycle."""
 
-import httpx
-import pytest
-from fastapi import Depends
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
-
-from app.api.monitors import get_incident_service
-from app.core.database import get_db
-from app.repositories.check import CheckRepository
-from app.repositories.incident import IncidentRepository
-from app.repositories.monitor import MonitorRepository
-from app.services.incident import IncidentService
-
-
-@pytest.fixture
-def incident_service(client: TestClient) -> IncidentService:
-    """Extract the incident service from the test client's app dependency overrides."""
-    # Get a session from the app
-    with client.app.app_context if hasattr(client.app, "app_context") else lambda: None:
-        # Create a service manually for direct testing
-        pass
-    # For now, we'll test through the API
 
 
 def test_incident_opens_after_consecutive_failures(client: TestClient) -> None:

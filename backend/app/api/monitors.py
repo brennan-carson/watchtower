@@ -105,8 +105,11 @@ def list_incidents(
     """
     monitor = service.monitor_repository.get_by_id(monitor_id)
     if monitor is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Monitor {monitor_id} does not exist")
-    
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Monitor {monitor_id} does not exist",
+        )
+
     incidents = service.incident_repository.get_by_monitor(
         monitor_id=monitor_id, limit=limit, offset=offset
     )
