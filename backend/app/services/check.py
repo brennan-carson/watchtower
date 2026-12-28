@@ -6,7 +6,9 @@ import httpx
 
 from app.models.check import Check
 from app.repositories.check import CheckRepository
+from app.repositories.incident import IncidentRepository
 from app.repositories.monitor import MonitorRepository
+from app.services.incident import IncidentService
 
 MAX_REDIRECTS = 5
 REDIRECT_STATUS_CODES = {301, 302, 303, 307, 308}
@@ -29,11 +31,18 @@ class CheckService:
         self,
         monitor_repository: MonitorRepository,
         check_repository: CheckRepository,
+        incident_repository: IncidentRepository | None = None,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.monitor_repository = monitor_repository
         self.check_repository = check_repository
+        self.incident_repository = incident_repository
         self.transport = transport
+        self.incident_service = (
+            IncidentService(incident_repository, check_repository, monitor_repository)
+            if incident_repository
+            else None
+        )
 
     def run(self, monitor_id: int) -> Check:
         monitor = self.monitor_repository.get_by_id(monitor_id)
@@ -68,7 +77,7 @@ class CheckService:
                 f"Expected HTTP {monitor.expected_status_code}, received HTTP {status_code}."
             )
 
-        return self.check_repository.create(
+        check = self.check_repository.create(
             Check(
                 monitor_id=monitor.id,
                 success=success,
@@ -77,6 +86,12 @@ class CheckService:
                 error_message=error_message,
             )
         )
+
+        # Update incident state based on check result
+        if self.incident_service:
+            self.incident_service.handle_check_result(monitor_id, success)
+
+        return check
 
     def get_history(
         self,
