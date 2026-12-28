@@ -8,6 +8,7 @@ from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.models.check import Check
+    from app.models.incident import Incident
 
 
 class Monitor(Base):
@@ -32,5 +33,8 @@ class Monitor(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     checks: Mapped[list["Check"]] = relationship(
+        back_populates="monitor", cascade="all, delete-orphan", passive_deletes=True
+    )
+    incidents: Mapped[list["Incident"]] = relationship(
         back_populates="monitor", cascade="all, delete-orphan", passive_deletes=True
     )

@@ -1,65 +1,7 @@
-from collections.abc import Iterator
-from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
-import httpx
 import pytest
-from fastapi import Depends
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-
-from app.api.monitors import get_check_service
-from app.core.database import Base, get_db
-from app.main import create_app
-from app.repositories.check import CheckRepository
-from app.repositories.monitor import MonitorRepository
-from app.services.check import CheckService
-
-
-@pytest.fixture
-def client(tmp_path: Path) -> Iterator[TestClient]:
-    engine = create_engine(f"sqlite:///{(tmp_path / 'monitors.db').as_posix()}")
-    Base.metadata.create_all(engine)
-    app = create_app()
-
-    def override_get_db() -> Iterator[Session]:
-        with Session(engine) as session:
-            yield session
-
-    def handle_request(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "redirect.test":
-            return httpx.Response(302, headers={"Location": "https://ok.test/final"})
-        if request.url.host == "unsafe-redirect.test":
-            return httpx.Response(302, headers={"Location": "file:///private/target"})
-        if request.url.host == "credential-redirect.test":
-            return httpx.Response(
-                302, headers={"Location": "https://user:password@ok.test/private"}
-            )
-        if request.url.host == "too-many.test":
-            return httpx.Response(302, headers={"Location": "https://too-many.test/again"})
-        if request.url.host == "timeout.test":
-            raise httpx.ReadTimeout("simulated timeout", request=request)
-        if request.url.host == "connection-error.test":
-            raise httpx.ConnectError("simulated connection failure", request=request)
-        if request.url.host == "unavailable.test":
-            return httpx.Response(503)
-        return httpx.Response(200)
-
-    def override_get_check_service(
-        session: Annotated[Session, Depends(get_db)],
-    ) -> CheckService:
-        transport = httpx.MockTransport(handle_request)
-        return CheckService(MonitorRepository(session), CheckRepository(session), transport)
-
-    app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_check_service] = override_get_check_service
-    try:
-        with TestClient(app) as test_client:
-            yield test_client
-    finally:
-        app.dependency_overrides.clear()
-        engine.dispose()
 
 
 def create_monitor(client: TestClient, url: str, expected_status_code: int = 200) -> int:

@@ -83,8 +83,8 @@ The same checks run in CI ([.github/workflows/ci.yml](.github/workflows/ci.yml))
 
 ## Current development status
 
-**Last reviewed: 2026-12-08.** The app has a backend health endpoint, monitor create/list APIs, a frontend monitor dashboard, PostgreSQL via Compose, automated checks, and a CI workflow. Monitor and check models/migrations are tested with SQLite and PostgreSQL. MVP decisions are recorded in [ADR 0002](docs/decisions/0002-mvp-data-and-behavior.md).
+**Last reviewed: 2026-12-15.** The app has a backend health endpoint, monitor create/list/check APIs, check-history retrieval with time-window filtering, a frontend dashboard with expandable check history per monitor, PostgreSQL via Compose, and a CI workflow. All features are tested end-to-end.
 
 Monitor creation and listing are available through `POST /api/v1/monitors` and `GET /api/v1/monitors`. A manual check is available via `POST /api/v1/monitors/{id}/checks`; the UI has a “Check now” action and displays its latest result. Recurring checks, check-history retrieval, monitor edit/delete, and incident handling have not been implemented yet.
 
-**Next intended slice:** expose persisted check history and use consecutive results to create/resolve incidents, with tests. Add recurring scheduling only after the manual check and incident lifecycle are reliable. The Compose ports bind to localhost; this trusted local MVP must not be exposed publicly because checks can target local/private addresses.
+**Next intended slice:** Use consecutive check results to detect and manage incidents (open after N failures, resolve on first success), with end-to-end tests. Add recurring check scheduling only after the incident lifecycle is reliable and tested. The Compose ports bind to localhost; this trusted local MVP must not be exposed publicly because checks can target local/private addresses.
